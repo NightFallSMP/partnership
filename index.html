@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Partnership Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #141418;
+    --surface2: #1c1c23;
+    --border: #2a2a35;
+    --red: #ff3b3b;
+    --red-glow: rgba(255,59,59,0.25);
+    --green: #2dff8e;
+    --green-glow: rgba(45,255,142,0.15);
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --accent: #7c5cff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 16px 80px;
+  }
+
+  /* Subtle noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 680px;
+  }
+
+  header {
+    margin-bottom: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  h1 span {
+    color: var(--red);
+  }
+
+  .counter-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 100px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+
+  .counter-badge span {
+    color: var(--green);
+  }
+
+  .progress-bar-wrap {
+    height: 3px;
+    background: var(--surface2);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    width: 0%;
+  }
+
+  /* List */
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .slot {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    transition: border-color 0.2s, opacity 0.3s;
+    animation: slideIn 0.3s ease both;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .slot.locked {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .slot.done {
+    border-color: rgba(45,255,142,0.2);
+    background: rgba(45,255,142,0.03);
+  }
+
+  .slot-index {
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 36px;
+    text-align: right;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+
+  .slot.done .slot-index { color: var(--green); }
+
+  .btn-add {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: none;
+    background: var(--red);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 12px var(--red-glow);
+    transition: transform 0.15s, box-shadow 0.15s;
+    line-height: 1;
+  }
+
+  .btn-add:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 22px var(--red-glow);
+  }
+
+  .btn-add:active { transform: scale(0.95); }
+
+  .check-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: rgba(45,255,142,0.12);
+    border: 1px solid rgba(45,255,142,0.3);
+    color: var(--green);
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .server-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .server-name.placeholder {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .modal-backdrop.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 400px;
+    margin: 16px;
+    transform: translateY(16px) scale(0.97);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+  }
+
+  .modal-backdrop.open .modal {
+    transform: translateY(0) scale(1);
+  }
+
+  .modal-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 8px;
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 24px;
+    color: var(--text);
+  }
+
+  .modal-title span { color: var(--muted); }
+
+  .modal-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    margin-bottom: 16px;
+  }
+
+  .modal-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,92,255,0.15);
+  }
+
+  .modal-input.shake {
+    animation: shake 0.35s ease;
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%,60%  { transform: translateX(-6px); }
+    40%,80%  { transform: translateX(6px); }
+  }
+
+  .modal-footer {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  .btn-confirm {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-confirm:hover { background: #ff5555; }
+  .btn-confirm:active { transform: scale(0.97); }
+
+  /* Done banner */
+  .done-banner {
+    display: none;
+    margin-top: 32px;
+    background: rgba(45,255,142,0.07);
+    border: 1px solid rgba(45,255,142,0.25);
+    border-radius: 12px;
+    padding: 20px 24px;
+    text-align: center;
+  }
+
+  .done-banner.visible { display: block; animation: slideIn 0.4s ease; }
+
+  .done-banner p {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .done-banner small {
+    font-size: 12px;
+    color: var(--muted);
+    display: block;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-top">
+      <h1>Partner<span>ships</span></h1>
+      <div class="counter-badge"><span id="count">0</span> / 50 done</div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar"></div>
+    </div>
+  </header>
+
+  <div class="list" id="list"></div>
+  <div class="done-banner" id="doneBanner">
+    <p>🎉 All 50 partnerships secured!</p>
+    <small>Your server is fully partnered up.</small>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <div class="modal-label">New Partnership</div>
+    <div class="modal-title" id="modalTitle">Slot <span>#1</span></div>
+    <input class="modal-input" id="nameInput" type="text" placeholder="Enter server name..." maxlength="60" autocomplete="off" />
+    <div class="modal-footer">
+      <button class="btn-confirm" id="confirmBtn">Confirm ↵</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TOTAL = 50;
+  const partnerships = JSON.parse(localStorage.getItem('partnerships') || '[]');
+  let activeSlot = null;
+
+  const listEl = document.getElementById('list');
+  const modal = document.getElementById('modal');
+  const nameInput = document.getElementById('nameInput');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const countEl = document.getElementById('count');
+  const progressBar = document.getElementById('progressBar');
+  const doneBanner = document.getElementById('doneBanner');
+  const modalTitle = document.getElementById('modalTitle');
+
+  function save() {
+    localStorage.setItem('partnerships', JSON.stringify(partnerships));
+  }
+
+  function updateHeader() {
+    const done = partnerships.filter(p => p).length;
+    countEl.textContent = done;
+    progressBar.style.width = (done / TOTAL * 100) + '%';
+    if (done === TOTAL) doneBanner.classList.add('visible');
+  }
+
+  function buildSlot(index) {
+    const done = partnerships[index];
+    const isNext = !done && (index === 0 || partnerships[index - 1]);
+    const isLocked = !done && !isNext;
+
+    const slot = document.createElement('div');
+    slot.className = 'slot' + (done ? ' done' : '') + (isLocked ? ' locked' : '');
+    slot.dataset.index = index;
+
+    // Label = number of completed slots before this one (current running count)
+    const completedBefore = partnerships.slice(0, index).filter(p => p).length;
+    // For a done slot, show index (completedBefore+1 after it was added = index+1... 
+    // but we stored completedBefore at click time, which equals index since all prior are done)
+    const label = done
+      ? String(index) + '/' + TOTAL       // was X/50 before click → now shows X/50 [name]
+      : String(completedBefore) + '/' + TOTAL; // pending slot shows current count
+
+    slot.innerHTML = `
+      <div class="slot-index">${label}</div>
+      ${done
+        ? `<div class="check-icon">✓</div><div class="server-name">${escapeHtml(done)}</div>`
+        : `<button class="btn-add" data-index="${index}" title="Add partner">+</button>
+           <div class="server-name placeholder">click to add server…</div>`
+      }
+    `;
+
+    return slot;
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function renderAll() {
+    listEl.innerHTML = '';
+    for (let i = 0; i < TOTAL; i++) {
+      listEl.appendChild(buildSlot(i));
+    }
+    updateHeader();
+  }
+
+  function openModal(index) {
+    activeSlot = index;
+    modalTitle.innerHTML = `Partnership <span>#${index + 1}</span>`;
+    nameInput.value = '';
+    modal.classList.add('open');
+    setTimeout(() => nameInput.focus(), 100);
+  }
+
+  function closeModal() {
+    modal.classList.remove('open');
+    activeSlot = null;
+  }
+
+  function confirm() {
+    const name = nameInput.value.trim();
+    if (!name) {
+      nameInput.classList.remove('shake');
+      void nameInput.offsetWidth;
+      nameInput.classList.add('shake');
+      nameInput.focus();
+      return;
+    }
+    partnerships[activeSlot] = name;
+    save();
+    closeModal();
+    renderAll();
+  }
+
+  listEl.addEventListener('click', e => {
+    const btn = e.target.closest('.btn-add');
+    if (!btn) return;
+    openModal(parseInt(btn.dataset.index));
+  });
+
+  confirmBtn.addEventListener('click', confirm);
+
+  nameInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') confirm();
+    if (e.key === 'Escape') closeModal();
+  });
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) closeModal();
+  });
+
+  renderAll();
+</script>
+</body>
+</html>
